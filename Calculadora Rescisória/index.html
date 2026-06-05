@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Rescisória Trabalhista</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1565c0;
+      --blue-light: #e3f2fd;
+      --green: #2e7d32;
+      --green-light: #e8f5e9;
+      --red: #c62828;
+      --red-light: #ffebee;
+      --amber: #f57f17;
+      --amber-light: #fff8e1;
+      --gray: #f5f5f5;
+      --border: #e0e0e0;
+      --text: #212121;
+      --text-secondary: #616161;
+      --sidebar-w: 340px;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4f8;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--blue);
+      color: #fff;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    header span { font-size: 0.8rem; opacity: .8; margin-left: auto; }
+
+    /* ── Layout ── */
+    .layout {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Sidebar ── */
+    aside {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: #fff;
+      border-right: 1px solid var(--border);
+      padding: 20px 18px;
+      overflow-y: auto;
+      height: calc(100vh - 54px);
+      position: sticky;
+      top: 54px;
+    }
+    aside h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--blue); margin: 18px 0 8px; }
+    aside h2:first-child { margin-top: 0; }
+
+    label { display: block; font-size: .82rem; color: var(--text-secondary); margin-bottom: 3px; margin-top: 10px; }
+    label:first-of-type { margin-top: 0; }
+
+    select, input[type="number"], input[type="date"] {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: .88rem;
+      background: #fafafa;
+      outline: none;
+      transition: border-color .15s;
+    }
+    select:focus, input:focus { border-color: var(--blue); background: #fff; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: .85rem;
+    }
+    .checkbox-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+    .badge-ap {
+      display: inline-block;
+      background: var(--blue-light);
+      color: var(--blue);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: .78rem;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* ── Main ── */
+    main {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    /* ── Métricas topo ── */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .metric {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+    }
+    .metric .label { font-size: .75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+    .metric .value { font-size: 1.25rem; font-weight: 700; color: var(--blue); margin-top: 4px; }
+
+    /* ── Grid resultado ── */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* ── Seção de rubricas ── */
+    .rubricas-section { background: #fff; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+    .rubricas-header { padding: 14px 18px; border-bottom: 1px solid var(--border); font-size: .95rem; font-weight: 700; }
+
+    .section-label {
+      padding: 8px 18px 4px;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--text-secondary);
+      background: var(--gray);
+      border-top: 1px solid var(--border);
+    }
+    .section-label:first-of-type { border-top: none; }
+
+    .rubrica-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 18px;
+      border-bottom: 1px solid #f0f0f0;
+      gap: 12px;
+    }
+    .rubrica-row:last-child { border-bottom: none; }
+    .rubrica-row.provento { border-left: 3px solid var(--green); }
+    .rubrica-row.desconto { border-left: 3px solid var(--red); }
+    .rubrica-row.info-row { border-left: 3px solid #bdbdbd; background: #fafafa; }
+    .rubrica-row.total-row {
+      border-left: 3px solid var(--green);
+      background: var(--green-light);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .rubrica-text { flex: 1; }
+    .rubrica-name { font-size: .88rem; font-weight: 600; }
+    .rubrica-legal { font-size: .72rem; color: var(--text-secondary); font-style: italic; margin-top: 2px; }
+    .rubrica-obs { font-size: .72rem; color: var(--text-secondary); margin-top: 1px; }
+
+    .rubrica-valor {
+      font-size: .95rem;
+      font-weight: 700;
+      white-space: nowrap;
+      min-width: 110px;
+      text-align: right;
+    }
+    .rubrica-valor.pos { color: var(--green); }
+    .rubrica-valor.neg { color: var(--red); }
+    .rubrica-valor.total-val { color: var(--green); font-size: 1.1rem; }
+
+    /* ── Painel lateral de info ── */
+    .info-panel { display: flex; flex-direction: column; gap: 16px; }
+
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: .88rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--gray);
+    }
+    .card-body { padding: 14px 16px; font-size: .85rem; line-height: 1.6; }
+
+    .summary-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-row.total { font-weight: 700; font-size: 1.05rem; padding-top: 10px; color: var(--green); }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: .82rem;
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+    .alert.info { background: var(--blue-light); border-left: 3px solid var(--blue); }
+    .alert.warn { background: var(--amber-light); border-left: 3px solid var(--amber); }
+    .alert.success { background: var(--green-light); border-left: 3px solid var(--green); }
+
+    .checklist { list-style: none; }
+    .checklist li {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 0;
+      font-size: .82rem;
+      border-bottom: 1px solid #f5f5f5;
+      cursor: pointer;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist li input { accent-color: var(--green); }
+
+    footer {
+      text-align: center;
+      font-size: .72rem;
+      color: var(--text-secondary);
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    @media (max-width: 900px) {
+      .result-grid { grid-template-columns: 1fr; }
+      aside { width: 100%; min-width: unset; position: static; height: auto; }
+      .layout { flex-direction: column; }
+    }
+
+    /* ── Login overlay ── */
+    #login-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #1976d2 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #login-overlay.hidden { display: none; }
+
+    .login-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 48px 44px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.35);
+      text-align: center;
+    }
+    .login-logo { font-size: 3rem; margin-bottom: 8px; }
+    .login-title { font-size: 1.4rem; font-weight: 700; color: #1565c0; margin-bottom: 4px; }
+    .login-sub { font-size: .85rem; color: #757575; margin-bottom: 32px; }
+
+    .login-field {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+      margin-bottom: 16px;
+      text-align: center;
+      letter-spacing: .1em;
+    }
+    .login-field:focus { border-color: #1565c0; }
+
+    .login-btn {
+      width: 100%;
+      padding: 13px;
+      background: #1565c0;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .login-btn:hover { background: #0d47a1; }
+    .login-btn:active { transform: scale(.98); }
+
+    .login-error {
+      color: #c62828;
+      font-size: .82rem;
+      margin-top: 10px;
+      min-height: 18px;
+      font-weight: 600;
+    }
+    .login-footer-note { font-size: .72rem; color: #bdbdbd; margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════ LOGIN ════════════ -->
+<div id="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">⚖️</div>
+    <div class="login-title">Calculadora Rescisória</div>
+    <div class="login-sub">Acesso restrito à equipe</div>
+    <input
+      id="senha-input"
+      class="login-field"
+      type="password"
+      placeholder="Digite a senha"
+      autocomplete="current-password"
+      autofocus
+    />
+    <button class="login-btn" onclick="verificarSenha()">Entrar</button>
+    <div class="login-error" id="login-erro"></div>
+    <div class="login-footer-note">🔒 Acesso monitorado — uso exclusivo interno</div>
+  </div>
+</div>
+
+<header>
+  <span style="font-size:1.4rem">⚖️</span>
+  <h1>Calculadora Rescisória Trabalhista</h1>
+  <span>CLT + legislação extravagante — atualizado 2025</span>
+</header>
+
+<div class="layout">
+
+  <!-- ════════════ SIDEBAR ════════════ -->
+  <aside>
+    <h2>📋 Dados do Contrato</h2>
+
+    <label>Modalidade de rescisão</label>
+    <select id="tipo">
+      <option value="sem_justa">Dispensa sem justa causa</option>
+      <option value="com_justa">Dispensa com justa causa</option>
+      <option value="pedido">Pedido de demissão</option>
+      <option value="acordo">Acordo mútuo (Art. 484-A CLT)</option>
+      <option value="indireta">Rescisão indireta (Art. 483 CLT)</option>
+      <option value="reciproca">Culpa recíproca (Súmula 14 TST)</option>
+      <option value="prazo">Término de contrato por prazo determinado</option>
+    </select>
+
+    <label>Data de admissão</label>
+    <input type="date" id="admissao" value="2020-01-01" />
+
+    <label>Data de demissão / último dia</label>
+    <input type="date" id="demissao" />
+
+    <hr class="divider" />
+    <h2>💰 Remuneração</h2>
+
+    <label>Salário base mensal (R$)</label>
+    <input type="number" id="salario" value="3000" min="0" step="100" />
+
+    <label>Médias (horas extras, comissões, gorjetas) (R$/mês)</label>
+    <input type="number" id="medias" value="0" min="0" step="50" />
+
+    <label>Adicional de insalubridade / periculosidade (R$/mês)</label>
+    <input type="number" id="adicional" value="0" min="0" step="50" />
+
+    <hr class="divider" />
+    <h2>📅 Férias</h2>
+
+    <label>Períodos de férias vencidas não gozadas (0–2)</label>
+    <input type="number" id="ferias_vencidas" value="0" min="0" max="2" step="1" />
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="ferias_dobro" />
+      <label for="ferias_dobro" style="margin:0">Férias em dobro por concessão fora do prazo? (Art. 137 CLT)</label>
+    </div>
+
+    <hr class="divider" />
+    <h2>🔔 Aviso Prévio</h2>
+    <div class="badge-ap" id="ap_badge">— dias</div>
+
+    <label>Situação do aviso prévio</label>
+    <select id="aviso">
+      <option value="indenizado_emp">Indenizado pelo empregador</option>
+      <option value="trabalhado">Trabalhado (cumprido pelo empregado)</option>
+      <option value="dispensado">Dispensado pelo empregador</option>
+      <option value="indenizado_func">Indenizado pelo empregado (desconto)</option>
+      <option value="nao_aplicavel">Não aplicável</option>
+    </select>
+
+    <hr class="divider" />
+    <h2>🏦 FGTS</h2>
+
+    <label>Saldo FGTS acumulado na conta (R$)</label>
+    <input type="number" id="saldo_fgts" value="0" min="0" step="100" />
+
+    <hr class="divider" />
+    <h2>👪 IRRF</h2>
+
+    <label>Número de dependentes</label>
+    <input type="number" id="dependentes" value="0" min="0" max="20" step="1" />
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="calc_irrf" checked />
+      <label for="calc_irrf" style="margin:0">Calcular IRRF sobre verbas tributáveis?</label>
+    </div>
+
+    <hr class="divider" />
+    <h2>📆 Mês da rescisão</h2>
+
+    <label>Dias no mês da rescisão</label>
+    <input type="number" id="dias_mes" value="30" min="28" max="31" step="1" />
+
+    <label>Dias efetivamente trabalhados no mês</label>
+    <input type="number" id="dias_trabalhados" value="30" min="0" max="31" step="1" />
+  </aside>
+
+  <!-- ════════════ MAIN ════════════ -->
+  <main>
+    <div class="metrics" id="metrics"></div>
+    <div class="result-grid">
+      <div class="rubricas-section">
+        <div class="rubricas-header">💼 Rubricas e Bases Legais</div>
+        <div id="rubricas"></div>
+      </div>
+      <div class="info-panel" id="info_panel"></div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  ⚠️ Ferramenta educativa e de apoio. Consulte um advogado trabalhista ou contador para casos concretos. | Atualizada: junho/2025
+</footer>
+
+<script>
+// ══════════════════════════════════════════════════
+// Tabelas legais 2024/2025
+// ══════════════════════════════════════════════════
+const ALIQ_FGTS = 0.08;
+
+const FAIXAS_INSS = [
+  [2259.20, 0.075],
+  [2689.50, 0.09],
+  [4050.00, 0.12],
+  [7786.02, 0.14],
+];
+
+const DEDUCAO_DEPENDENTE = 189.59;
+
+const FAIXAS_IRRF = [
+  [2259.20,    0.000,    0.00],
+  [2826.65,    0.075,  169.44],
+  [3751.05,    0.150,  381.44],
+  [4664.68,    0.225,  662.77],
+  [Infinity,   0.275,  896.00],
+];
+
+// ══════════════════════════════════════════════════
+// Utilidades
+// ══════════════════════════════════════════════════
+const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const round2 = v => Math.round(v * 100) / 100;
+
+function tempoServico(admissao, demissao) {
+  let anos = demissao.getFullYear() - admissao.getFullYear();
+  let meses = demissao.getMonth() - admissao.getMonth();
+  let dias = demissao.getDate() - admissao.getDate();
+  if (dias < 0) { meses--; dias += 30; }
+  if (meses < 0) { anos--; meses += 12; }
+  return { anos, meses, dias };
+}
+
+function avisoPrevioDias(anos) {
+  if (anos < 1) return 30;
+  return Math.min(30 + anos * 3, 90);
+}
+
+function calcINSS(base) {
+  if (base <= 0) return 0;
+  let inss = 0, anterior = 0;
+  for (const [teto, aliq] of FAIXAS_INSS) {
+    const faixa = Math.min(base, teto) - anterior;
+    if (faixa <= 0) break;
+    inss += faixa * aliq;
+    anterior = teto;
+    if (base <= teto) break;
+  }
+  return round2(inss);
+}
+
+function calcIRRF(baseBruta, dependentes, inss) {
+  const base = baseBruta - inss - dependentes * DEDUCAO_DEPENDENTE;
+  if (base <= 0) return 0;
+  for (const [limite, aliq, deducao] of FAIXAS_IRRF) {
+    if (base <= limite) return Math.max(round2(base * aliq - deducao), 0);
+  }
+  return 0;
+}
+
+// ══════════════════════════════════════════════════
+// Cálculo principal
+// ══════════════════════════════════════════════════
+function calcular() {
+  const tipo            = document.getElementById('tipo').value;
+  const admissao        = new Date(document.getElementById('admissao').value + 'T00:00:00');
+  const demissao        = new Date(document.getElementById('demissao').value + 'T00:00:00');
+  const salario         = +document.getElementById('salario').value || 0;
+  const medias          = +document.getElementById('medias').value || 0;
+  const adicional       = +document.getElementById('adicional').value || 0;
+  const feriasVenc      = +document.getElementById('ferias_vencidas').value || 0;
+  const feriasDobro     = document.getElementById('ferias_dobro').checked;
+  const aviso           = document.getElementById('aviso').value;
+  const saldoFGTS       = +document.getElementById('saldo_fgts').value || 0;
+  const dependentes     = +document.getElementById('dependentes').value || 0;
+  const calcIrrfFlag    = document.getElementById('calc_irrf').checked;
+  const diasMes         = +document.getElementById('dias_mes').value || 30;
+  const diasTrab        = +document.getElementById('dias_trabalhados').value || 0;
+
+  if (isNaN(admissao) || isNaN(demissao) || demissao <= admissao) return null;
+
+  const remuneracao = salario + medias + adicional;
+  const { anos, meses, dias } = tempoServico(admissao, demissao);
+  const apDias = avisoPrevioDias(anos);
+
+  // Flags por tipo
+  const semJusta   = ['sem_justa','acordo','indireta','reciproca','prazo'].includes(tipo);
+  const comJusta   = tipo === 'com_justa';
+  const pedido     = tipo === 'pedido';
+  const acordo     = tipo === 'acordo';
+  const indireta   = tipo === 'indireta';
+  const reciproca  = tipo === 'reciproca';
+  const prazo      = tipo === 'prazo';
+
+  const multaPct = { sem_justa:0.40, com_justa:0, pedido:0, acordo:0.20, indireta:0.40, reciproca:0.20, prazo:0.40 }[tipo];
+
+  // Aviso prévio flags
+  const apIndenizadoEmp  = aviso === 'indenizado_emp';
+  const apTrabalhado     = aviso === 'trabalhado';
+  const apDispensado     = aviso === 'dispensado';
+  const apIndenizadoFunc = aviso === 'indenizado_func';
+  const apNaoAplicavel   = aviso === 'nao_aplicavel';
+
+  const apValor = apNaoAplicavel ? 0 : round2(remuneracao / 30 * apDias);
+  // Dias de AP que contam para proporcional (só quando empregador arca)
+  const apDiasContam = (apIndenizadoEmp || apDispensado) ? apDias : 0;
+
+  const itens = [];
+
+  // 1. Saldo de salário
+  const saldoSal = round2(remuneracao / diasMes * diasTrab);
+  itens.push({ tipo:'provento', nome:'Saldo de salário', valor:saldoSal,
+    legal:'Art. 477 CLT',
+    obs:`${diasTrab}/${diasMes} dias × ${fmt(remuneracao)}`,
+    inss:true, irrf:true });
+
+  // 2. Aviso prévio
+  if (apIndenizadoEmp || apDispensado) {
+    itens.push({ tipo:'provento', nome:`Aviso prévio indenizado (${apDias} dias)`, valor:apValor,
+      legal:'Arts. 487 e 488 CLT + Lei 12.506/2011',
+      obs:`${apDias} dias`, inss:true, irrf:true });
+  } else if (apIndenizadoFunc) {
+    itens.push({ tipo:'desconto', nome:`Desconto — aviso prévio indenizado pelo empregado (${apDias} dias)`, valor:-apValor,
+      legal:'Art. 487, §2° CLT',
+      obs:'Empregado pediu demissão sem cumprir aviso', inss:false, irrf:false });
+  }
+
+  // 3. 13° proporcional
+  if (!comJusta) {
+    const diasAno   = dias + apDiasContam;
+    const mesesAno  = demissao.getMonth() + 1 + (diasAno >= 15 ? 1 : 0);
+    const meses13   = Math.min(mesesAno, 12);
+    const decimo    = round2(remuneracao / 12 * meses13);
+    itens.push({ tipo:'provento', nome:`13° salário proporcional (${meses13}/12 avos)`, valor:decimo,
+      legal:'Lei 4.090/1962 + Lei 4.749/1965 + Súmula 305 TST',
+      obs:`${meses13} meses no ano da rescisão`, inss:true, irrf:true,
+      _decimo: decimo });
+  }
+
+  // 4. Férias vencidas
+  const multDobro = feriasDobro ? 2 : 1;
+  for (let i = 0; i < feriasVenc; i++) {
+    const fv = round2(remuneracao * multDobro);
+    const tv = round2(fv / 3);
+    itens.push({ tipo:'provento', nome:`Férias vencidas${feriasDobro ? ' (em dobro)' : ''}`, valor:fv,
+      legal:'Art. 146 CLT' + (feriasDobro ? ' + Art. 137 CLT' : ''),
+      obs:'1 período completo', inss:true, irrf:true });
+    itens.push({ tipo:'provento', nome:'1/3 constitucional sobre férias vencidas', valor:tv,
+      legal:'Art. 7°, XVII CF/1988', obs:'', inss:true, irrf:true });
+  }
+
+  // 5. Férias proporcionais
+  if (!comJusta) {
+    const diasFer  = dias + apDiasContam;
+    const mesesFer = Math.min(meses + (diasFer >= 15 ? 1 : 0), 12);
+    const fp       = round2(remuneracao / 12 * mesesFer);
+    const tfp      = round2(fp / 3);
+    if (mesesFer > 0) {
+      itens.push({ tipo:'provento', nome:`Férias proporcionais (${mesesFer}/12 avos)`, valor:fp,
+        legal:'Art. 147 CLT + Súmula 261 TST',
+        obs:`${mesesFer} meses (inclui aviso indenizado)`, inss:true, irrf:true });
+      itens.push({ tipo:'provento', nome:'1/3 constitucional sobre férias proporcionais', valor:tfp,
+        legal:'Art. 7°, XVII CF/1988', obs:'', inss:true, irrf:true });
+    }
+  } else {
+    itens.push({ tipo:'info', nome:'Férias proporcionais — não devidas na dispensa por justa causa', valor:0,
+      legal:'Art. 146, parágrafo único CLT', obs:'', inss:false, irrf:false });
+  }
+
+  // 6. FGTS do período
+  const decimoRef = itens.find(i => i._decimo)?._decimo || 0;
+  let baseFgtsMes = saldoSal + decimoRef;
+  if (apIndenizadoEmp || apDispensado) baseFgtsMes += apValor;
+  const fgtsMes = round2(baseFgtsMes * ALIQ_FGTS);
+  itens.push({ tipo:'provento', nome:'FGTS do período rescisório (8%)', valor:fgtsMes,
+    legal:'Art. 15 Lei 8.036/1990 + Art. 22 Dec. 99.684/1990',
+    obs:`8% s/ ${fmt(baseFgtsMes)}`, inss:false, irrf:false });
+
+  // 7. Multa FGTS
+  const fgtsBase = saldoFGTS + fgtsMes;
+  if (multaPct > 0) {
+    const multa = round2(fgtsBase * multaPct);
+    const pct   = (multaPct * 100) + '%';
+    const legaisMulta = {
+      sem_justa:'Art. 18, §1° Lei 8.036/1990',
+      indireta:'Art. 18, §1° Lei 8.036/1990 c/c Art. 483 CLT',
+      acordo:'Art. 484-A, §1°, II CLT',
+      reciproca:'Súmula 14 TST + Art. 18 Lei 8.036/1990',
+      prazo:'Art. 18, §1° Lei 8.036/1990 + Art. 479 CLT',
+    };
+    itens.push({ tipo:'provento', nome:`Multa FGTS (${pct})`, valor:multa,
+      legal: legaisMulta[tipo] || 'Art. 18 Lei 8.036/1990',
+      obs:`${pct} s/ ${fmt(fgtsBase)} (saldo + FGTS do período)`, inss:false, irrf:false });
+  } else {
+    const motivo = comJusta
+      ? 'Art. 18 Lei 8.036/1990 — justa causa exclui a multa'
+      : 'Art. 18 Lei 8.036/1990 — pedido de demissão não gera multa';
+    itens.push({ tipo:'info', nome:'Multa FGTS — não devida', valor:0,
+      legal:motivo, obs:'', inss:false, irrf:false });
+  }
+
+  // 8. Indenização adicional (Art. 9° Lei 7.238/1984)
+  if (tipo === 'sem_justa') {
+    const mesBase   = admissao.getMonth();
+    const mesDem    = demissao.getMonth();
+    const mesDem30  = new Date(demissao.getTime() + 30*24*60*60*1000).getMonth();
+    if (mesDem === mesBase || mesDem30 === mesBase) {
+      itens.push({ tipo:'provento', nome:'Indenização adicional — dispensa nos 30 dias antes da data-base', valor:remuneracao,
+        legal:'Art. 9° Lei 7.238/1984 + Súmula 314 TST',
+        obs:'Verifique a data-base da categoria profissional', inss:false, irrf:false });
+    }
+  }
+
+  // 9. Art. 479 (prazo determinado)
+  if (prazo) {
+    itens.push({ tipo:'info', nome:'Indenização Art. 479 CLT — 50% dos salários restantes', valor:0,
+      legal:'Art. 479 CLT',
+      obs:'Calcule: 50% × (meses restantes × salário)', inss:false, irrf:false });
+  }
+
+  // 10. INSS + IRRF
+  const baseINSS = itens.filter(i => i.inss && i.valor > 0).reduce((s,i) => s+i.valor, 0);
+  const inss = calcINSS(baseINSS);
+  const baseIRRF = itens.filter(i => i.irrf && i.valor > 0).reduce((s,i) => s+i.valor, 0);
+  const irrf = calcIrrfFlag ? calcIRRF(baseIRRF, dependentes, inss) : 0;
+
+  itens.push({ tipo:'desconto', nome:'(-) INSS — tabela progressiva 2024', valor:-inss,
+    legal:'Art. 28 Lei 8.212/1991 + Portaria MPS 1.202/2023',
+    obs:`Base tributável: ${fmt(baseINSS)}`, inss:false, irrf:false });
+
+  if (calcIrrfFlag) {
+    itens.push({ tipo:'desconto', nome:'(-) IRRF — tabela progressiva 2024', valor:-irrf,
+      legal:'Art. 7° Lei 7.713/1988 + RIR/2018 (Dec. 9.580/2018)',
+      obs:`Base: ${fmt(baseIRRF)} − INSS ${fmt(inss)} − ${dependentes} dep.`, inss:false, irrf:false });
+  }
+
+  const totalProv = round2(itens.filter(i=>i.tipo==='provento').reduce((s,i)=>s+i.valor,0));
+  const totalDesc = round2(itens.filter(i=>i.tipo==='desconto').reduce((s,i)=>s+Math.abs(i.valor),0));
+  const liquido   = round2(totalProv - totalDesc);
+
+  return { itens, totalProv, totalDesc, liquido, anos, meses, dias, apDias, remuneracao, tipo,
+    admissao, demissao };
+}
+
+// ══════════════════════════════════════════════════
+// Textos por modalidade
+// ══════════════════════════════════════════════════
+const DESCRICOES = {
+  sem_justa:`O empregador dispensa o empregado sem que este tenha cometido falta grave. Gera direito à multa de <b>40% do FGTS</b>, aviso prévio indenizado, 13° e férias proporcionais.<br><br><i>Base: Arts. 477, 487 CLT + Art. 18 §1° Lei 8.036/1990</i>`,
+  com_justa:`Empregado demitido por falta grave tipificada no <b>Art. 482 CLT</b> (desídia, improbidade, embriaguez etc.). Perde férias proporcionais, 13° proporcional e multa do FGTS. Recebe apenas saldo de salário e férias vencidas.<br><br><i>Base: Art. 482 CLT</i>`,
+  pedido:`Empregado solicita a rescisão. Não tem direito à multa do FGTS. Deve cumprir o aviso prévio ou sofrer desconto. Tem direito a 13° e férias proporcionais.<br><br><i>Base: Art. 487, §2° CLT</i>`,
+  acordo:`Modalidade criada pela <b>Reforma Trabalhista (Lei 13.467/2017)</b>. Multa de 20% do FGTS. Aviso prévio reduzido à metade. Empregado pode sacar 80% do FGTS, mas não acessa seguro-desemprego.<br><br><i>Base: Art. 484-A CLT</i>`,
+  indireta:`Empregado considera o contrato rescindido por <b>falta grave do empregador</b> (não pagamento de salários, assédio, condições degradantes). Tem os mesmos direitos da dispensa sem justa causa, incluindo multa de 40%.<br><br><i>Base: Art. 483 CLT</i>`,
+  reciproca:`Ambas as partes contribuíram para a rescisão. Direitos reduzidos pela metade: multa de 20% FGTS, 13° e férias proporcionais pela metade.<br><br><i>Base: Súmula 14 TST + Art. 18 Lei 8.036/1990</i>`,
+  prazo:`Contrato a termo ou de experiência que chega ao fim natural. Se rescindido antes do prazo pelo empregador, paga 50% dos salários restantes (Art. 479). Se pelo empregado, indeniza o empregador (Art. 480).<br><br><i>Base: Arts. 443, 479 e 480 CLT</i>`,
+};
+
+const PRAZOS = {
+  sem_justa:`<b>Homologação e pagamento:</b> até o <b>1° dia útil</b> após o término do aviso (Art. 477, §6°, "a" CLT). Multa de 1 salário por atraso.`,
+  com_justa:`<b>Pagamento:</b> até o <b>10° dia</b> após a notificação (Art. 477, §6°, "b" CLT).`,
+  pedido:`<b>Pagamento:</b> até o <b>10° dia</b> após a notificação (Art. 477, §6°, "b" CLT).`,
+  acordo:`<b>Pagamento:</b> até o <b>10° dia</b> após a notificação. Recomendado homologar pelo sindicato ou MTE.`,
+  indireta:`Mesmos prazos da dispensa sem justa causa. Empregado deve comunicar formalmente e, se necessário, pleitear judicialmente.`,
+  reciproca:`<b>Prazo de 10 dias</b> após a rescisão reconhecida.`,
+  prazo:`<b>Pagamento:</b> até o <b>1° dia útil</b> após o vencimento do contrato.`,
+};
+
+// ══════════════════════════════════════════════════
+// Render
+// ══════════════════════════════════════════════════
+function render() {
+  const r = calcular();
+  if (!r) return;
+
+  const { itens, totalProv, totalDesc, liquido, anos, meses, dias, apDias, remuneracao, tipo } = r;
+
+  // Métricas
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="label">Tempo de serviço</div><div class="value">${anos}a ${meses}m ${dias}d</div></div>
+    <div class="metric"><div class="label">Remuneração</div><div class="value">${fmt(remuneracao)}</div></div>
+    <div class="metric"><div class="label">Aviso prévio legal</div><div class="value">${apDias} dias</div></div>
+    <div class="metric"><div class="label">Total líquido</div><div class="value" style="color:var(--green)">${fmt(liquido)}</div></div>
+  `;
+
+  document.getElementById('ap_badge').textContent = `${apDias} dias de aviso prévio (Lei 12.506/2011)`;
+
+  // Rubricas
+  const proventos = itens.filter(i => i.tipo === 'provento');
+  const descontos = itens.filter(i => i.tipo === 'desconto');
+  const infos     = itens.filter(i => i.tipo === 'info');
+
+  const rowHTML = (item) => {
+    const cls   = item.tipo === 'provento' ? 'provento' : item.tipo === 'desconto' ? 'desconto' : 'info-row';
+    const vCls  = item.tipo === 'provento' ? 'pos' : item.tipo === 'desconto' ? 'neg' : '';
+    const vStr  = item.valor !== 0 ? fmt(Math.abs(item.valor)) : '—';
+    const sign  = item.tipo === 'desconto' ? '−&nbsp;' : item.tipo === 'provento' ? '' : '';
+    return `
+      <div class="rubrica-row ${cls}">
+        <div class="rubrica-text">
+          <div class="rubrica-name">${item.nome}</div>
+          ${item.obs ? `<div class="rubrica-obs">${item.obs}</div>` : ''}
+          <div class="rubrica-legal">📜 ${item.legal}</div>
+        </div>
+        <div class="rubrica-valor ${vCls}">${sign}${vStr}</div>
+      </div>`;
+  };
+
+  let html = '';
+  if (proventos.length) {
+    html += `<div class="section-label">✅ Proventos</div>`;
+    html += proventos.map(rowHTML).join('');
+  }
+  if (descontos.length) {
+    html += `<div class="section-label">🔻 Descontos</div>`;
+    html += descontos.map(rowHTML).join('');
+  }
+  if (infos.length) {
+    html += `<div class="section-label">ℹ️ Informativos</div>`;
+    html += infos.map(rowHTML).join('');
+  }
+  html += `
+    <div class="rubrica-row total-row">
+      <div class="rubrica-text"><div class="rubrica-name">💰 TOTAL LÍQUIDO A RECEBER</div></div>
+      <div class="rubrica-valor total-val">${fmt(liquido)}</div>
+    </div>`;
+
+  document.getElementById('rubricas').innerHTML = html;
+
+  // Painel informativo
+  document.getElementById('info_panel').innerHTML = `
+    <div class="card">
+      <div class="card-header">📊 Resumo financeiro</div>
+      <div class="card-body">
+        <div class="summary-row"><span>Total de proventos</span><span style="color:var(--green);font-weight:600">${fmt(totalProv)}</span></div>
+        <div class="summary-row"><span>Total de descontos</span><span style="color:var(--red);font-weight:600">− ${fmt(totalDesc)}</span></div>
+        <div class="summary-row total"><span>Líquido a receber</span><span>${fmt(liquido)}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">📜 Sobre a modalidade</div>
+      <div class="card-body alert info" style="border-radius:0;border:none;margin:0">
+        ${DESCRICOES[tipo] || ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">⚠️ Prazo para pagamento</div>
+      <div class="card-body alert warn" style="border-radius:0;border:none;margin:0">
+        ${PRAZOS[tipo] || ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">📋 Checklist TRCT</div>
+      <div class="card-body" style="padding:10px 16px">
+        <ul class="checklist">
+          <li><input type="checkbox" /> Termo de Rescisão (TRCT) assinado</li>
+          <li><input type="checkbox" /> Guia FGTS (GRFC) — depósito da multa</li>
+          <li><input type="checkbox" /> Baixa na CTPS</li>
+          <li><input type="checkbox" /> Comunicação de Dispensa (CD) para seguro-desemprego</li>
+          <li><input type="checkbox" /> Extrato analítico do FGTS</li>
+          <li><input type="checkbox" /> Recibo de pagamento assinado</li>
+        </ul>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════
+// Inicialização
+// ══════════════════════════════════════════════════
+document.getElementById('demissao').value = new Date().toISOString().split('T')[0];
+document.getElementById('dias_trabalhados').value = new Date().getDate();
+
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', render));
+render();
+
+// ══════════════════════════════════════════════════
+// Autenticação por hash SHA-256
+// ══════════════════════════════════════════════════
+
+// Hash SHA-256 da senha "equipe2025"
+// Para trocar a senha: gere o novo hash em https://emn178.github.io/online-tools/sha256.html
+// e substitua a constante abaixo.
+const SENHA_HASH = '3e6cab97fcbeb9bed8f54ee57ae760c5d5de947d193821f6db5f244d51000281';
+
+async function sha256(texto) {
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(texto));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function verificarSenha() {
+  const input = document.getElementById('senha-input').value;
+  const erro  = document.getElementById('login-erro');
+
+  if (!input) { erro.textContent = 'Digite a senha.'; return; }
+
+  const hash = await sha256(input);
+  if (hash === SENHA_HASH) {
+    sessionStorage.setItem('auth', hash);
+    document.getElementById('login-overlay').classList.add('hidden');
+    erro.textContent = '';
+  } else {
+    erro.textContent = '❌ Senha incorreta. Tente novamente.';
+    document.getElementById('senha-input').value = '';
+    document.getElementById('senha-input').focus();
+  }
+}
+
+// Permitir Enter no campo de senha
+document.getElementById('senha-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') verificarSenha();
+});
+
+// Verificar se já autenticado na sessão atual
+(async () => {
+  const stored = sessionStorage.getItem('auth');
+  if (stored && stored === SENHA_HASH) {
+    document.getElementById('login-overlay').classList.add('hidden');
+  }
+})();
+</script>
+</body>
+</html>
